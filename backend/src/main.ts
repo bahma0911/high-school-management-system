@@ -1,7 +1,9 @@
-// Backend entry point
-function main(): void {
-  const port = process.env.PORT ?? "3000";
-  console.log(`Backend initialized on port ${port}`);
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module.js';
+
+async function bootstrap(): Promise<void> {
+  const app = await NestFactory.create(AppModule);
+  await app.listen(process.env.PORT ?? 3000);
 }
 
-main();
+await bootstrap();
