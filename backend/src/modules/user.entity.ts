@@ -1,58 +1,85 @@
-import {Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn} from 'typeorm'
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  PrimaryGeneratedColumn,
+  UpdateDateColumn,
+} from 'typeorm';
+import { Subcity } from '../config/location.enum.js';
 import { Role } from '../config/roles.enum.js';
-import { IsEmail } from 'class-validator';
 import { Sex } from '../config/sex.enum.js';
-@Entity()
+
+@Entity('users')
 export class User {
-  @PrimaryGeneratedColumn("uuid") 
+  @PrimaryGeneratedColumn('uuid')
   id: string;
-  @Column()
-  isActive : boolean
-  @Column("varchar",{length: 50})
-  firstName: string
-  @Column("varchar",{length: 50})
-  fathersName: string
-  @Column("varchar",{length: 50})
-  grandFathersname: string
+
+  @Column({ name: 'is_active', default: true })
+  isActive: boolean;
+
+  @Column({ name: 'username', type: 'varchar', length: 64, unique: true, nullable: true })
+  username: string | null;
+
   @Column({
-    type: "enum",
+    name: 'password_hash',
+    type: 'varchar',
+    length: 255,
+    nullable: true,
+    select: false,
+  })
+  passwordHash: string | null;
+
+  @Column({ name: 'first_name', type: 'varchar', length: 50 })
+  firstName: string;
+
+  @Column({ name: 'fathers_name', type: 'varchar', length: 50 })
+  fathersName: string;
+
+  @Column({ name: 'grand_fathers_name', type: 'varchar', length: 50 })
+  grandFathersname: string;
+
+  @Column({
+    type: 'enum',
     enum: Role,
-    default: Role.STUDENT
+    default: Role.STUDENT,
   })
-  role: Role
+  role: Role;
+
   @Column({
-    type: "date",
-    nullable: false
+    name: 'dob',
+    type: 'date',
+    nullable: false,
   })
-  DOB: Date
+  DOB: Date;
+
   @Column({
-    type: "enum",
-    enum: Sex
+    type: 'enum',
+    enum: Sex,
   })
-  sex: Sex
-  @Column({nullable: false})
-  phoneNumber : string
-  @IsEmail()
-  @Column({nullable: true})
-  email: string
+  sex: Sex;
+
+  @Column({ name: 'phone_number', type: 'varchar', length: 20, nullable: false })
+  phoneNumber: string;
+
+  @Column({ type: 'varchar', length: 255, nullable: true, unique: true })
+  email: string | null;
+
   @Column({
-    type: "enum",
-    enum: Location,
+    type: 'enum',
+    enum: Subcity,
   })
-  subcity: string
-  @Column({
-    type: "enum",
-    enum: Location,
-  })
-  woreda: string
-  @Column()
+  subcity: Subcity;
+
+  @Column({ type: 'smallint' })
+  woreda: number;
+
   // There is no DTO for fayda. Make sure to do this before you think it is ready to present to the teacher
-  faydaNo: number
-  @CreateDateColumn()
-  createdAt: Date
-  @UpdateDateColumn()
-  lastUpdated: Date
+  @Column({ name: 'fayda_no', type: 'varchar', length: 20, nullable: true, unique: true })
+  faydaNo: string | null;
 
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
+  createdAt: Date;
 
-
+  @UpdateDateColumn({ name: 'last_updated', type: 'timestamptz' })
+  lastUpdated: Date;
 }
