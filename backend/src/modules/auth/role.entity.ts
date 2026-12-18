@@ -2,12 +2,14 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  JoinTable,
   ManyToMany,
   PrimaryGeneratedColumn,
   type Relation,
   UpdateDateColumn,
 } from 'typeorm';
 import { User } from '../user.entity.js';
+import { Permission } from './permission.entity.js';
 
 @Entity('roles')
 export class Role {
@@ -20,8 +22,9 @@ export class Role {
   @Column({ type: 'text', nullable: true })
   description: string | null;
 
-  @Column({ type: 'text', array: true, default: '{}' })
-  permissions: string[];
+  @ManyToMany(() => Permission, (permission) => permission.roles)
+  @JoinTable({ name: 'role_permissions' })
+  permissions: Relation<Permission[]>;
 
   @ManyToMany(() => User)
   users: Relation<User[]>;
