@@ -1,4 +1,5 @@
-import { SetMetadata } from '@nestjs/common';
+import { applyDecorators, SetMetadata } from '@nestjs/common';
+import { Public as AuthenticationPublic } from '@nestjs/authentication';
 import { Role } from '../../config/roles.enum.js';
 import type { PermissionCode } from './permissions.js';
 
@@ -7,10 +8,12 @@ export const ROLES_KEY = 'roles';
 export const PERMISSIONS_KEY = 'permissions';
 
 /**
- * Marks a route or controller as publicly accessible (bypasses RbacGuard).
- * Use on login or health-check endpoints.
+ * Marks a route or controller as publicly accessible.
+ * Composes @nestjs/authentication's Public() with IS_PUBLIC_KEY so both
+ * AuthenticationGuard and RbacGuard skip checks on public routes.
  */
-export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
+export const Public = () =>
+  applyDecorators(AuthenticationPublic(), SetMetadata(IS_PUBLIC_KEY, true));
 
 /**
  * Restricts a route or controller to users holding at least one of the specified roles.
