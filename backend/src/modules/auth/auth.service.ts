@@ -17,13 +17,13 @@ export class AuthService {
   ) {}
 
   findAllRoles(): Promise<Role[]> {
-    return this.roleRepo.find({ relations: ['permissions'] });
+    return this.roleRepo.find({ relations: { permissions: true } });
   }
 
   async findRoleById(id: string): Promise<Role> {
     const role = await this.roleRepo.findOne({
       where: { id },
-      relations: ['permissions'],
+      relations: { permissions: true },
     });
     if (!role) {
       throw new NotFoundException(`Role ${id} not found`);

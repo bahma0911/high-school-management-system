@@ -16,7 +16,7 @@ export class AttendanceService {
   findByClassAndDate(classId: string, date: Date): Promise<Attendance[]> {
     return this.attendanceRepo.find({
       where: { classId, date },
-      relations: ['student'],
+      relations: { student: true },
     });
   }
 

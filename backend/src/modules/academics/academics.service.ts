@@ -20,7 +20,7 @@ export class AcademicsService {
   ) {}
 
   findAllClasses(): Promise<Class[]> {
-    return this.classRepo.find({ relations: ['sections'] });
+    return this.classRepo.find({ relations: { sections: true } });
   }
 
   findSectionsByClass(classId: string): Promise<Section[]> {
@@ -30,7 +30,7 @@ export class AcademicsService {
   findEnrollmentsByClass(classId: string): Promise<Enrollment[]> {
     return this.enrollmentRepo.find({
       where: { classId },
-      relations: ['student', 'section'],
+      relations: { student: true, section: true },
     });
   }
 }
