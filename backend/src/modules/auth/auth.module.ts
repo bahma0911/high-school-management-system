@@ -1,18 +1,30 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { User } from '../user.entity.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { CredentialsService } from './credentials.service.js';
 import { Permission } from './permission.entity.js';
+import { JwtAuthProvider } from './providers/jwt-auth.provider.js';
+import { SessionAuthProvider } from './providers/session-auth.provider.js';
 import { RbacGuard } from './rbac.guard.js';
 import { Role } from './role.entity.js';
+import { TokensController } from './tokens.controller.js';
 
 /**
- * AuthModule provides Role/Permission entities, AuthService, AuthController, and RbacGuard.
+ * AuthModule provides session and JWT authentication providers,
+ * credential verification, account registration, Role/Permission entities, and RbacGuard.
  */
 @Module({
-  imports: [TypeOrmModule.forFeature([Role, Permission])],
-  controllers: [AuthController],
-  providers: [AuthService, RbacGuard],
-  exports: [TypeOrmModule, AuthService, RbacGuard],
+  imports: [TypeOrmModule.forFeature([User, Role, Permission])],
+  controllers: [AuthController, TokensController],
+  providers: [
+    AuthService,
+    CredentialsService,
+    SessionAuthProvider,
+    JwtAuthProvider,
+    RbacGuard,
+  ],
+  exports: [TypeOrmModule, AuthService, CredentialsService, RbacGuard],
 })
 export class AuthModule {}
