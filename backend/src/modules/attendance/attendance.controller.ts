@@ -15,7 +15,7 @@ export class AttendanceController {
   @Get('class/:classId')
   @RequirePermissions(Permission.ATTENDANCE_VIEW_SUMMARY)
   getClassAttendance(@Param('classId') classId: string, @Query('date') date: string) {
-    return this.attendanceService.findByClassAndDate(classId, new Date(date));
+    return this.attendanceService.findByClassAndDate(classId, date);
   }
 
   @Get('student/:studentId')

@@ -13,9 +13,13 @@ export class AttendanceService {
     private readonly attendanceRepo: Repository<Attendance>,
   ) {}
 
-  findByClassAndDate(classId: string, date: Date): Promise<Attendance[]> {
+  findByClassAndDate(
+    classId: string,
+    date: string | Date,
+  ): Promise<Attendance[]> {
+    const targetDate = typeof date === 'string' ? new Date(date) : date;
     return this.attendanceRepo.find({
-      where: { classId, date },
+      where: { classId, date: targetDate },
       relations: { student: true },
     });
   }
