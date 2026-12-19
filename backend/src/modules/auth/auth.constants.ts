@@ -20,8 +20,9 @@ export const ACCESS_TOKEN_TTL = '15m';
 // Minimum password length required when creating accounts (SRS NFR-9.2)
 export const PASSWORD_MIN_LENGTH = 8;
 
-// Require at least one ASCII letter and one digit (SRS NFR-9.2)
-export const PASSWORD_COMPLEXITY_REGEX = /^(?=.*[A-Za-z])(?=.*\d).+$/;
+// Require lowercase, uppercase, digit, and non-whitespace special character (spaces allowed)
+export const PASSWORD_COMPLEXITY_REGEX =
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).+$/;
 
 // Minimum HS256 secret byte length enforced by @nestjs/authentication
 export const MIN_JWT_SECRET_BYTES = 32;

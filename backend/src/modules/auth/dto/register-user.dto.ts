@@ -47,11 +47,12 @@ export class RegisterUserDTO {
   @MaxLength(64)
   username: string;
 
-  // Enforce 8+ chars with letters and numbers on account creation (SRS NFR-9.2)
+  // Enforce 8+ chars with lowercase, uppercase, number, and special char (spaces allowed)
   @IsString()
   @MinLength(PASSWORD_MIN_LENGTH)
   @Matches(PASSWORD_COMPLEXITY_REGEX, {
-    message: 'Password must contain at least one letter and one number',
+    message:
+      'Password must contain at least one lowercase letter, one uppercase letter, one number, and one special character (spaces are allowed)',
   })
   password: string;
 
