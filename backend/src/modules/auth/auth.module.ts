@@ -10,6 +10,7 @@ import { SessionAuthProvider } from './providers/session-auth.provider.js';
 import { RbacGuard } from './rbac.guard.js';
 import { Role } from './role.entity.js';
 import { TokensController } from './tokens.controller.js';
+import { TokensService } from './tokens.service.js';
 
 /**
  * AuthModule provides session and JWT authentication providers,
@@ -21,10 +22,17 @@ import { TokensController } from './tokens.controller.js';
   providers: [
     AuthService,
     CredentialsService,
+    TokensService,
     SessionAuthProvider,
     JwtAuthProvider,
     RbacGuard,
   ],
-  exports: [TypeOrmModule, AuthService, CredentialsService, RbacGuard],
+  exports: [
+    TypeOrmModule,
+    AuthService,
+    CredentialsService,
+    TokensService,
+    RbacGuard,
+  ],
 })
 export class AuthModule {}
