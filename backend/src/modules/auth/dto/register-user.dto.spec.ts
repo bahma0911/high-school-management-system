@@ -10,7 +10,7 @@ import { RegisterUserDTO } from './register-user.dto.js';
 function basePayload(overrides: Record<string, unknown> = {}) {
   return {
     username: '  selam.tadesse  ',
-    password: 'Password1',
+    password: 'Password1!',
     firstName: 'Selam',
     fathersName: 'Tadesse',
     grandFathersname: 'Bekele',
@@ -34,22 +34,33 @@ describe('RegisterUserDTO', () => {
     expect(dto.phoneNumber).toBe('+251911223344');
   });
 
-  it('rejects passwords shorter than 8 characters or missing letters/digits (NFR-9.2)', async () => {
-    const tooShort = plainToInstance(
+  it('allows spaces when all required character classes are present', async () => {
+    const dto = plainToInstance(
       RegisterUserDTO,
-      basePayload({ password: 'Ab1' }),
+      basePayload({ password: 'My Pass 1!' }),
     );
-    const lettersOnly = plainToInstance(
-      RegisterUserDTO,
-      basePayload({ password: 'PasswordOnly' }),
-    );
-    const digitsOnly = plainToInstance(
-      RegisterUserDTO,
-      basePayload({ password: '12345678' }),
-    );
+    const errors = await validate(dto);
 
-    expect((await validate(tooShort)).length).toBeGreaterThan(0);
-    expect((await validate(lettersOnly)).length).toBeGreaterThan(0);
-    expect((await validate(digitsOnly)).length).toBeGreaterThan(0);
+    expect(errors).toHaveLength(0);
+    expect(dto.password).toBe('My Pass 1!');
+  });
+
+  it('rejects passwords failing length or complexity requirements', async () => {
+    const invalidPasswords = [
+      'Aa1!xyz', // too short (7 chars)
+      'PASSWORD1!', // missing lowercase
+      'password1!', // missing uppercase
+      'Password!!', // missing number
+      'Password12', // missing special character
+      'My Pass 12', // space does not count as special character
+    ];
+
+    for (const password of invalidPasswords) {
+      const dto = plainToInstance(RegisterUserDTO, basePayload({ password }));
+      const errors = await validate(dto);
+      expect(errors.length, `expected "${password}" to fail`).toBeGreaterThan(
+        0,
+      );
+    }
   });
 });
