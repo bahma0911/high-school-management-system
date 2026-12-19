@@ -1,12 +1,9 @@
-import { UnauthorizedException } from '@nestjs/common';
-import type { SignInService } from '@nestjs/authentication';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Subcity } from '../../config/location.enum.js';
 import { Role } from '../../config/roles.enum.js';
 import { Sex } from '../../config/sex.enum.js';
 import { AuthController } from './auth.controller.js';
 import type { AuthService } from './auth.service.js';
-import type { CredentialsService } from './credentials.service.js';
 import type { AuthUserResponseDTO } from './dto/auth-user-response.dto.js';
 
 const sampleUser: AuthUserResponseDTO = {
@@ -21,68 +18,43 @@ const sampleUser: AuthUserResponseDTO = {
 };
 
 describe('AuthController', () => {
-  let authService: AuthService;
-  let credentialsService: {
-    verifyCredentials: ReturnType<typeof vi.fn>;
-    registerUser: ReturnType<typeof vi.fn>;
-  };
-  let signInService: {
-    signIn: ReturnType<typeof vi.fn>;
-    signOut: ReturnType<typeof vi.fn>;
+  let authService: {
+    login: ReturnType<typeof vi.fn>;
+    logout: ReturnType<typeof vi.fn>;
+    register: ReturnType<typeof vi.fn>;
+    findAllRoles: ReturnType<typeof vi.fn>;
+    findRoleById: ReturnType<typeof vi.fn>;
+    findAllPermissions: ReturnType<typeof vi.fn>;
   };
   let controller: AuthController;
 
   beforeEach(() => {
     authService = {
+      login: vi.fn(() => Promise.resolve({ user: sampleUser })),
+      logout: vi.fn(() => Promise.resolve(undefined)),
+      register: vi.fn(() => Promise.resolve(sampleUser)),
       findAllRoles: vi.fn(),
       findRoleById: vi.fn(),
       findAllPermissions: vi.fn(),
-    } as unknown as AuthService;
-    credentialsService = {
-      verifyCredentials: vi.fn(() => Promise.resolve(sampleUser)),
-      registerUser: vi.fn(() => Promise.resolve(sampleUser)),
     };
-    signInService = {
-      signIn: vi.fn(() => Promise.resolve({})),
-      signOut: vi.fn(() => Promise.resolve(true)),
-    };
-    controller = new AuthController(
-      authService,
-      credentialsService as unknown as CredentialsService,
-      signInService as unknown as SignInService,
-    );
+    controller = new AuthController(authService as unknown as AuthService);
   });
 
-  it('verifies credentials and creates a browser session on login', async () => {
-    const result = await controller.login({
-      username: 'abebe.kebede',
-      password: 'Password1',
-    });
-
-    expect(credentialsService.verifyCredentials).toHaveBeenCalledWith(
-      'abebe.kebede',
-      'Password1',
-    );
-    expect(signInService.signIn).toHaveBeenCalledWith('user-1', {
-      method: 'password',
-    });
-    expect(result).toEqual({ user: sampleUser });
+  it('delegates login to AuthService', async () => {
+    const dto = { username: 'abebe.kebede', password: 'Password1!' };
+    expect(await controller.login(dto)).toEqual({ user: sampleUser });
+    expect(authService.login).toHaveBeenCalledWith(dto);
   });
 
-  it('ends the active session on logout', async () => {
+  it('delegates logout to AuthService', async () => {
     await expect(controller.logout()).resolves.toBeUndefined();
-    expect(signInService.signOut).toHaveBeenCalledTimes(1);
+    expect(authService.logout).toHaveBeenCalledTimes(1);
   });
 
-  it('throws UnauthorizedException when logout has no live session', async () => {
-    signInService.signOut.mockResolvedValue(false);
-    await expect(controller.logout()).rejects.toThrow(UnauthorizedException);
-  });
-
-  it('delegates account creation to CredentialsService on register', async () => {
+  it('delegates register to AuthService', async () => {
     const dto = {
       username: 'selam.tadesse',
-      password: 'Password1',
+      password: 'Password1!',
       firstName: 'Selam',
       fathersName: 'Tadesse',
       grandFathersname: 'Bekele',
@@ -94,9 +66,8 @@ describe('AuthController', () => {
       woreda: 3,
     };
 
-    const result = await controller.register(dto);
-    expect(credentialsService.registerUser).toHaveBeenCalledWith(dto);
-    expect(result).toEqual(sampleUser);
+    expect(await controller.register(dto)).toEqual(sampleUser);
+    expect(authService.register).toHaveBeenCalledWith(dto);
   });
 
   it('returns the current authenticated user from getMe', () => {

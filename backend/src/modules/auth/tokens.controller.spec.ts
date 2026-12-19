@@ -1,9 +1,8 @@
-import type { TokenService } from '@nestjs/authentication';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Role } from '../../config/roles.enum.js';
-import type { CredentialsService } from './credentials.service.js';
 import type { AuthUserResponseDTO } from './dto/auth-user-response.dto.js';
 import { TokensController } from './tokens.controller.js';
+import type { TokensService } from './tokens.service.js';
 
 const sampleUser: AuthUserResponseDTO = {
   id: 'user-1',
@@ -23,10 +22,7 @@ const sampleTokens = {
 };
 
 describe('TokensController', () => {
-  let credentialsService: {
-    verifyCredentials: ReturnType<typeof vi.fn>;
-  };
-  let tokenService: {
+  let tokensService: {
     issue: ReturnType<typeof vi.fn>;
     refresh: ReturnType<typeof vi.fn>;
     revoke: ReturnType<typeof vi.fn>;
@@ -34,47 +30,34 @@ describe('TokensController', () => {
   let controller: TokensController;
 
   beforeEach(() => {
-    credentialsService = {
-      verifyCredentials: vi.fn(() => Promise.resolve(sampleUser)),
-    };
-    tokenService = {
-      issue: vi.fn(() => Promise.resolve(sampleTokens)),
+    tokensService = {
+      issue: vi.fn(() => Promise.resolve({ ...sampleTokens, user: sampleUser })),
       refresh: vi.fn(() => Promise.resolve(sampleTokens)),
-      revoke: vi.fn(() => Promise.resolve(true)),
+      revoke: vi.fn(() => Promise.resolve(undefined)),
     };
-    controller = new TokensController(
-      credentialsService as unknown as CredentialsService,
-      tokenService as unknown as TokenService,
-    );
+    controller = new TokensController(tokensService as unknown as TokensService);
   });
 
-  it('verifies credentials and issues an access + refresh token pair', async () => {
-    const result = await controller.issue({
-      username: 'abebe.kebede',
-      password: 'Password1',
+  it('delegates issue to TokensService', async () => {
+    const dto = { username: 'abebe.kebede', password: 'Password1!' };
+    expect(await controller.issue(dto)).toEqual({
+      ...sampleTokens,
+      user: sampleUser,
     });
+    expect(tokensService.issue).toHaveBeenCalledWith(dto);
+  });
 
-    expect(credentialsService.verifyCredentials).toHaveBeenCalledWith(
-      'abebe.kebede',
-      'Password1',
+  it('delegates refresh to TokensService', async () => {
+    expect(await controller.refresh({ refreshToken: 'old-refresh' })).toEqual(
+      sampleTokens,
     );
-    expect(tokenService.issue).toHaveBeenCalledWith('user-1', {
-      method: 'password',
-    });
-    expect(result).toEqual({ ...sampleTokens, user: sampleUser });
+    expect(tokensService.refresh).toHaveBeenCalledWith('old-refresh');
   });
 
-  it('rotates tokens via TokenService.refresh', async () => {
-    const result = await controller.refresh({ refreshToken: 'old-refresh' });
-    expect(tokenService.refresh).toHaveBeenCalledWith('old-refresh');
-    expect(result).toEqual(sampleTokens);
-  });
-
-  it('revokes tokens via TokenService.revoke without exposing existence', async () => {
-    tokenService.revoke.mockResolvedValue(false);
+  it('delegates revoke to TokensService', async () => {
     await expect(
       controller.revoke({ refreshToken: 'unknown' }),
     ).resolves.toBeUndefined();
-    expect(tokenService.revoke).toHaveBeenCalledWith('unknown');
+    expect(tokensService.revoke).toHaveBeenCalledWith('unknown');
   });
 });
