@@ -13,12 +13,12 @@ import {
   Attendance,
   AttendanceStatus,
 } from '../modules/attendance/attendance.entity.js';
-import { Permission } from '../modules/auth/permission.entity.js';
+import { Permission } from '../modules/auth/entities/permission.entity.js';
 import {
   Permission as PermissionConst,
   ROLE_PERMISSIONS,
-} from '../modules/auth/permissions.js';
-import { Role } from '../modules/auth/role.entity.js';
+} from '../modules/auth/config/permissions.js';
+import { Role } from '../modules/auth/entities/role.entity.js';
 import { OfficeClerk } from '../modules/clerks/office-clerk.entity.js';
 import { ClubMembership } from '../modules/clubs/club-membership.entity.js';
 import { Club } from '../modules/clubs/club.entity.js';
