@@ -169,12 +169,49 @@ button {
     margin-top: 16px;
 }
 
+/* Cleaner profile panel layout */
 .panel {
     margin-top: 20px;
     padding: 16px;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 10px;
+}
+
+.panel h2 {
+    margin: 0 0 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 1.25rem;
+}
+
+.panel dl {
+    display: grid;
+    grid-template-columns: 160px 1fr;
+    margin: 0 0 20px;
+}
+
+.panel dt,
+.panel dd {
+    margin: 0;
+    padding: 10px 0;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.panel dt {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.panel dd {
+    font-size: 0.95rem;
+    color: var(--text);
+}
+
+.panel dt:last-of-type,
+.panel dd:last-of-type {
+    border-bottom: none;
 }
 
 .message.error {
@@ -208,5 +245,18 @@ button {
         content: attr(data-label);
         font-weight: 600;
         color: var(--muted);
+    }
+
+    .panel dl {
+        grid-template-columns: 1fr;
+    }
+
+    .panel dt {
+        padding-bottom: 2px;
+        border-bottom: none;
+    }
+
+    .panel dd {
+        padding-top: 0;
     }
 }
