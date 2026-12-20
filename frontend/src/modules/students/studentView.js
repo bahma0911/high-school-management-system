@@ -62,14 +62,16 @@ function layoutPage(root, ui) {
             className: "demo-note",
             text: "Demo only: sample data. The real students and the fields you may see come from login (#4) and the student search API (#7).",
         }),
-        labelledField("View as (demo)", ui.personaSelect),
-        ...ui.demoRows,
-        el("div", { className: "filters" }, [
-            labelledField("Search", ui.searchInput),
-            labelledField("Grade", ui.gradeSelect),
-            labelledField("Class", ui.classSelect),
-            labelledField("Section", ui.sectionSelect),
-            ui.resetButton,
+        el("section", { className: "controls-card", attrs: { "aria-label": "Search and filters" } }, [
+            el("div", { className: "filters" }, [
+                labelledField("View as (demo)", ui.personaSelect),
+                labelledField("Search", ui.searchInput),
+                labelledField("Grade", ui.gradeSelect),
+                labelledField("Class", ui.classSelect),
+                labelledField("Section", ui.sectionSelect),
+                ui.resetButton,
+            ]),
+            el("div", { className: "demo-toggles" }, ui.demoRows),
         ]),
         ui.results,
         ui.pager,
@@ -148,13 +150,20 @@ function renderPager(ctx) {
 }
 
 function renderResults(ctx, items) {
-    const { state, ui } = ctx;
+    const { state } = ctx;
     if (state.total === 0) {
         renderEmpty(ctx);
         return;
     }
-    const summary = el("p", { className: "summary", text: pageSummary({ page: state.page, total: state.total }) });
-    showInResults(ctx, [summary, el("div", { className: "table-wrap" }, [studentTable(ctx, items)])]);
+    const header = el("div", { className: "table-card-header" }, [
+        el("h2", { text: "Student directory" }),
+        el("p", { className: "summary", text: pageSummary({ page: state.page, total: state.total }) }),
+    ]);
+    const card = el("section", { className: "table-card" }, [
+        header,
+        el("div", { className: "table-wrap" }, [studentTable(ctx, items)]),
+    ]);
+    showInResults(ctx, [card]);
     renderPager(ctx);
 }
 
