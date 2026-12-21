@@ -25,6 +25,7 @@ import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "reac
 import {
   AdminUsersScreen,
   AttendanceHistoryScreen,
+  CalendarModeSwitch,
   ChildAttendanceScreen,
   ClassesScreen,
   ComingSoonScreen,
@@ -288,7 +289,7 @@ function App() {
       <section className="main-column">
         <header className="topbar">
           <button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setSidebarOpen(true)}><Menu size={21} /></button>
-          <div className="breadcrumb"><span>Workspace</span><span className="breadcrumb-slash">/</span><strong>{pageTitle(location.pathname)}</strong></div>
+          <CalendarModeSwitch value={calendarSystem} onChange={setCalendarSystem} />
           <div className="topbar-actions">
             <label className="search-box"><Search size={17} /><input type="search" placeholder="Search" aria-label="Search" /><kbd>⌘ K</kbd></label>
             <button className="icon-button notification-button" aria-label="Notifications"><Bell size={19} /><span /></button>
@@ -310,11 +311,11 @@ function App() {
           <div className="demo-banner"><span className="demo-pulse" /> DEMO WORKSPACE <span className="demo-banner-copy">Illustrative data only · Not connected to school records</span></div>
           <Routes>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            <Route path="/dashboard" element={<Dashboard role={role} displayName={displayName} calendarSystem={calendarSystem} setCalendarSystem={setCalendarSystem} />} />
+            <Route path="/dashboard" element={<Dashboard role={role} displayName={displayName} calendarSystem={calendarSystem} />} />
             <Route path="/login" element={<Navigate to="/dashboard" replace />} />
             <Route path="/profile" element={<ProfileScreen name={displayName} role={role} onSave={saveName} />} />
             {Object.entries(pageDescriptions).map(([path]) => (
-              <Route key={path} path={path} element={<GuardedPage path={path} allowedPaths={allowedPaths}>{renderS1Screen(path, role, calendarSystem, setCalendarSystem)}</GuardedPage>} />
+              <Route key={path} path={path} element={<GuardedPage path={path} allowedPaths={allowedPaths}>{renderS1Screen(path, role, calendarSystem)}</GuardedPage>} />
             ))}
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
@@ -324,18 +325,18 @@ function App() {
   );
 }
 
-function renderS1Screen(path: string, role: Role, calendarSystem: CalendarSystem, setCalendarSystem: (system: CalendarSystem) => void) {
+function renderS1Screen(path: string, role: Role, calendarSystem: CalendarSystem) {
   switch (path) {
     case "/users":
       return <AdminUsersScreen />;
     case "/students":
       return <StudentScreen role={role} calendarSystem={calendarSystem} />;
     case "/attendance":
-      return role === "Teacher" ? <TeacherAttendanceScreen calendarSystem={calendarSystem} setCalendarSystem={setCalendarSystem} /> : <AttendanceHistoryScreen role={role} calendarSystem={calendarSystem} setCalendarSystem={setCalendarSystem} />;
+      return role === "Teacher" ? <TeacherAttendanceScreen calendarSystem={calendarSystem} /> : <AttendanceHistoryScreen role={role} calendarSystem={calendarSystem} />;
     case "/attendance-history":
-      return <AttendanceHistoryScreen role={role} calendarSystem={calendarSystem} setCalendarSystem={setCalendarSystem} />;
+      return <AttendanceHistoryScreen role={role} calendarSystem={calendarSystem} />;
     case "/my-attendance":
-      return <StudentAttendanceScreen calendarSystem={calendarSystem} setCalendarSystem={setCalendarSystem} />;
+      return <StudentAttendanceScreen calendarSystem={calendarSystem} />;
     case "/child-attendance":
       return <ChildAttendanceScreen />;
     case "/guardians":
@@ -357,14 +358,7 @@ function GuardedPage({ path, allowedPaths, children }: { path: string; allowedPa
   return allowedPaths.includes(path) ? <>{children}</> : <Navigate to="/dashboard" replace state={{ denied: true }} />;
 }
 
-function CalendarToggle({ value, onChange }: { value: CalendarSystem; onChange: (system: CalendarSystem) => void }) {
-  return <div className="calendar-toggle" role="group" aria-label="Calendar system">
-    <button className={value === "gregorian" ? "calendar-toggle-active" : ""} aria-pressed={value === "gregorian"} onClick={() => onChange("gregorian")}>Gregorian</button>
-    <button className={value === "ethiopian" ? "calendar-toggle-active" : ""} aria-pressed={value === "ethiopian"} onClick={() => onChange("ethiopian")}>Ethiopian</button>
-  </div>;
-}
-
-function Dashboard({ role, displayName, calendarSystem, setCalendarSystem }: { role: Role; displayName: string; calendarSystem: CalendarSystem; setCalendarSystem: (system: CalendarSystem) => void }) {
+function Dashboard({ role, displayName, calendarSystem }: { role: Role; displayName: string; calendarSystem: CalendarSystem }) {
   const copy = roleCopy[role];
   const stats = statSets[role];
   const week = currentSchoolWeek(calendarSystem);
@@ -376,7 +370,7 @@ function Dashboard({ role, displayName, calendarSystem, setCalendarSystem }: { r
     <>
       <section className="welcome-row">
         <div><p className="eyebrow">{formatDate(new Date(), calendarSystem, { weekday: true }).toUpperCase()}</p><h1>{timeGreeting}, {firstName}<span className="greeting-period">.</span></h1><p className="welcome-subtitle">{copy.description}</p></div>
-        <div className="welcome-actions"><CalendarToggle value={calendarSystem} onChange={setCalendarSystem} /><button className="date-button"><CalendarDays size={17} /> Today</button></div>
+        <div className="welcome-actions"><button className="date-button"><CalendarDays size={17} /> Today</button></div>
       </section>
 
       <section className="stat-grid" aria-label="School summary">
@@ -435,11 +429,6 @@ function Dashboard({ role, displayName, calendarSystem, setCalendarSystem }: { r
       <footer className="page-footer"><span>Owlrn <b>·</b> School workspace</span><span>Sample data only <b>·</b> {calendarSystem === "ethiopian" ? "Ethiopian" : "Gregorian"} dates</span></footer>
     </>
   );
-}
-
-function pageTitle(path: string) {
-  const known = Object.values(navigation).flat().find((item) => item.path === path);
-  return known?.label ?? (path === "/dashboard" || path === "/" ? "Overview" : path === "/profile" ? "Your profile" : path === "/coming-soon" ? "More features" : "Workspace");
 }
 
 function quickActions(role: Role) {

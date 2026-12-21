@@ -20,6 +20,16 @@ import { useNavigate } from "react-router-dom";
 import { formatDate, formatMonthHeading, formatWeekday, getMonthCalendar, isoDate, shiftCalendarMonth, todayInAddis, type CalendarSystem } from "./utils/calendar";
 
 type Role = "Administrator" | "Office Clerk" | "Teacher" | "Student" | "Parent";
+type StudentRecord = {
+  id: string;
+  name: string;
+  grade: string;
+  section: string;
+  guardian: string;
+  status: string;
+  dateOfBirth?: string;
+  phone?: string;
+};
 
 export function LandingPage({ onLogin, onSignUp }: { onLogin: () => void; onSignUp: () => void }) {
   return (
@@ -49,12 +59,36 @@ export function LandingPage({ onLogin, onSignUp }: { onLogin: () => void; onSign
   );
 }
 
-const syntheticStudents = [
+const syntheticStudents: StudentRecord[] = [
   { id: "HS/2019/0412", name: "Mekdes Alemayehu", grade: "Grade 9", section: "A", guardian: "Selam Alemayehu", status: "Active" },
   { id: "HS/2019/0187", name: "Nahom Tesfaye", grade: "Grade 9", section: "B", guardian: "Hanna Tesfaye", status: "Active" },
   { id: "HS/2019/0633", name: "Liya Bekele", grade: "Grade 10", section: "A", guardian: "Biruk Bekele", status: "Active" },
   { id: "HS/2019/0276", name: "Samuel Girma", grade: "Grade 8", section: "C", guardian: "Rahel Girma", status: "Review" },
 ];
+
+const studentStorageKey = "hsms-demo-students";
+
+function isStudentRecord(value: unknown): value is StudentRecord {
+  if (typeof value !== "object" || value === null) return false;
+  const record = value as Record<string, unknown>;
+  return ["id", "name", "grade", "section", "guardian", "status"].every((key) => typeof record[key] === "string")
+    && (record.dateOfBirth === undefined || typeof record.dateOfBirth === "string")
+    && (record.phone === undefined || typeof record.phone === "string");
+}
+
+function loadDemoStudents(): StudentRecord[] {
+  const stored = window.localStorage.getItem(studentStorageKey);
+  if (stored === null) return syntheticStudents;
+
+  try {
+    const parsed: unknown = JSON.parse(stored);
+    if (Array.isArray(parsed) && parsed.every(isStudentRecord)) return parsed;
+    console.error("Saved demo students have an invalid format; using the sample student records.");
+  } catch (error) {
+    console.error("Could not read saved demo students; using the sample student records.", error);
+  }
+  return syntheticStudents;
+}
 
 const syntheticUsers = [
   { name: "Biniyam Kebede", username: "b.kebede", role: "Administrator", status: "Active" },
@@ -179,36 +213,66 @@ function UserModal({ user, onClose }: { user: (typeof syntheticUsers)[number]; o
 export function StudentScreen({ role, calendarSystem }: { role: Role; calendarSystem: CalendarSystem }) {
   const [query, setQuery] = useState("");
   const [grade, setGrade] = useState("All grades");
-  const [selected, setSelected] = useState<(typeof syntheticStudents)[number] | null>(null);
-  const students = useMemo(() => syntheticStudents.filter((student) => `${student.name} ${student.id}`.toLowerCase().includes(query.toLowerCase()) && (grade === "All grades" || student.grade === grade)), [query, grade]);
+  const [students, setStudents] = useState<StudentRecord[]>(loadDemoStudents);
+  const [selected, setSelected] = useState<StudentRecord | null>(null);
+  useEffect(() => {
+    window.localStorage.setItem(studentStorageKey, JSON.stringify(students));
+  }, [students]);
+  const filteredStudents = useMemo(() => students.filter((student) => `${student.name} ${student.id}`.toLowerCase().includes(query.toLowerCase()) && (grade === "All grades" || student.grade === grade)), [students, query, grade]);
   const canRegister = role === "Administrator" || role === "Office Clerk";
 
   return (
     <FeaturePage title="Students" description="Search permitted records and manage class placement.">
       <div className="feature-toolbar"><label className="feature-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search name or student ID" /></label><label className="filter-select"><span>Grade</span><select value={grade} onChange={(event) => setGrade(event.target.value)}><option>All grades</option><option>Grade 8</option><option>Grade 9</option><option>Grade 10</option></select></label>{canRegister && <button className="primary-button compact" onClick={() => setSelected({ id: "", name: "", grade: "Grade 9", section: "A", guardian: "", status: "Active" })}><Plus size={15} /> Register student</button>}</div>
-      <div className="student-grid">{students.map((student) => <article className="student-card panel" key={student.id}><div className="student-avatar">{student.name.split(" ").map((part) => part[0]).join("")}</div><div className="student-copy"><strong>{student.name}</strong><span>{student.id}</span><small>{student.grade} · Section {student.section}</small></div><button className="table-action" aria-label={`View ${student.name}`} onClick={() => setSelected(student)}><ChevronDown size={16} /></button></article>)}</div>
-      {selected && <StudentModal student={selected} canEdit={canRegister} calendarSystem={calendarSystem} onClose={() => setSelected(null)} />}
+      <div className="student-grid">{filteredStudents.map((student) => <article className="student-card panel" key={student.id}><div className="student-avatar">{student.name.split(" ").map((part) => part[0]).join("")}</div><div className="student-copy"><strong>{student.name}</strong><span>{student.id}</span><small>{student.grade} · Section {student.section}</small></div><button className="table-action" aria-label={`View ${student.name}`} onClick={() => setSelected(student)}><ChevronDown size={16} /></button></article>)}</div>
+      {filteredStudents.length === 0 && <p className="empty-results">No students match those filters.</p>}
+      {selected && <StudentModal student={selected} canEdit={canRegister} calendarSystem={calendarSystem} existingIds={students.map(({ id }) => id)} onSave={(updated) => setStudents((current) => current.some(({ id }) => id === updated.id) ? current.map((item) => item.id === updated.id ? updated : item) : [...current, updated])} onClose={() => setSelected(null)} />}
     </FeaturePage>
   );
 }
 
-function StudentModal({ student, canEdit, calendarSystem, onClose }: { student: (typeof syntheticStudents)[number]; canEdit: boolean; calendarSystem: CalendarSystem; onClose: () => void }) {
+function StudentModal({ student, canEdit, calendarSystem, existingIds, onSave, onClose }: { student: StudentRecord; canEdit: boolean; calendarSystem: CalendarSystem; existingIds: string[]; onSave: (student: StudentRecord) => void; onClose: () => void }) {
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
   const isNew = !student.id;
+  const [form, setForm] = useState(() => ({
+    id: student.id,
+    name: student.name,
+    grade: student.grade,
+    section: student.section,
+    guardian: student.guardian,
+    dateOfBirth: student.dateOfBirth ?? "",
+    phone: student.phone ?? "",
+  }));
+  function updateField(field: keyof typeof form, value: string) {
+    setForm((current) => ({ ...current, [field]: value }));
+    setError("");
+  }
   return (
     <div className="modal-scrim">
       <section className="modal-card student-modal" role="dialog" aria-modal="true" aria-labelledby="student-modal-title">
         <div className="modal-heading"><div><p className="eyebrow">STUDENT PROFILE</p><h2 id="student-modal-title">{isNew ? "Register student" : student.name}</h2></div><button className="icon-button" aria-label="Close" onClick={onClose}><X size={18} /></button></div>
-        {saved ? <div className="success-state"><span><Check size={20} /></span><strong>Student saved</strong><p>The demo record is ready for backend persistence.</p><button className="primary-button compact" onClick={onClose}>Done</button></div> : (
-          <form className="modal-form" onSubmit={(event) => { event.preventDefault(); setSaved(true); }}>
+        {saved ? <div className="success-state"><span><Check size={20} /></span><strong>Student saved</strong><p>This sample student is saved in this browser for the demo.</p><button className="primary-button compact" onClick={onClose}>Done</button></div> : (
+          <form className="modal-form" onSubmit={(event) => {
+            event.preventDefault();
+            const id = form.id.trim();
+            if (isNew && existingIds.includes(id)) {
+              setError("A student with this ID already exists.");
+              return;
+            }
+            onSave({ ...form, id, name: form.name.trim(), guardian: form.guardian.trim(), status: student.status || "Active" });
+            setSaved(true);
+          }}>
             <div className="form-grid">
-              <label>Full name<input defaultValue={student.name} required /></label>
-              <label>Student ID<input defaultValue={student.id} placeholder="HS/YYYY/####" required /></label>
-              <label>Grade<select defaultValue={student.grade}><option>Grade 8</option><option>Grade 9</option><option>Grade 10</option></select></label>
-              <label>Section<select defaultValue={student.section}><option>A</option><option>B</option><option>C</option></select></label>
-              <label>Date of birth (Gregorian)<input type="date" /><small className="field-help">Stored as Gregorian; other dates display in {calendarSystem}.</small></label>
-              <label>Phone<input type="tel" defaultValue="+251 900 000 000" pattern="^(\\+251|09|07)[0-9 +()-]+$" /></label>
+              <label>Full name<input value={form.name} onChange={(event) => updateField("name", event.target.value)} required /></label>
+              <label>Student ID<input value={form.id} onChange={(event) => updateField("id", event.target.value)} placeholder="HS/YYYY/####" required /></label>
+              <label>Grade<select value={form.grade} onChange={(event) => updateField("grade", event.target.value)}><option>Grade 8</option><option>Grade 9</option><option>Grade 10</option></select></label>
+              <label>Section<select value={form.section} onChange={(event) => updateField("section", event.target.value)}><option>A</option><option>B</option><option>C</option></select></label>
+              <label>Guardian<input value={form.guardian} onChange={(event) => updateField("guardian", event.target.value)} /></label>
+              <label>Date of birth (Gregorian)<input type="date" value={form.dateOfBirth} onChange={(event) => updateField("dateOfBirth", event.target.value)} /><small className="field-help">Stored as Gregorian; other dates display in {calendarSystem}.</small></label>
+              <label>Phone<input type="tel" value={form.phone} onChange={(event) => updateField("phone", event.target.value)} pattern="^(\\+251|09|07)[0-9 +()-]+$" /></label>
             </div>
+            {error && <p className="form-error" role="alert">{error}</p>}
             {canEdit ? <div className="modal-actions"><button type="button" className="secondary-button" onClick={onClose}>Cancel</button><button type="submit" className="primary-button compact">Save student</button></div> : <div className="read-only-note">This profile is read-only for the current role.</div>}
           </form>
         )}
@@ -217,7 +281,7 @@ function StudentModal({ student, canEdit, calendarSystem, onClose }: { student: 
   );
 }
 
-export function TeacherAttendanceScreen({ calendarSystem, setCalendarSystem }: { calendarSystem: CalendarSystem; setCalendarSystem: (system: CalendarSystem) => void }) {
+export function TeacherAttendanceScreen({ calendarSystem }: { calendarSystem: CalendarSystem }) {
   const [selectedClass, setSelectedClass] = useState("Grade 9A");
   const [marks, setMarks] = useState<Record<string, string>>(() => Object.fromEntries(syntheticStudents.map((student) => [student.id, "Present"])));
   const [saved, setSaved] = useState(false);
@@ -231,10 +295,10 @@ export function TeacherAttendanceScreen({ calendarSystem, setCalendarSystem }: {
     setMarks(Object.fromEntries(syntheticStudents.map((student) => [student.id, status])));
   }
 
-  return <FeaturePage title="Take attendance" description="Mark your assigned class and preserve the draft locally."><div className="attendance-toolbar"><label className="filter-select"><span>Assigned class</span><select value={selectedClass} onChange={(event) => setSelectedClass(event.target.value)}><option>Grade 9A</option><option>Grade 9B</option></select></label><div className="date-readout"><span>Date</span><strong>{formatDate(todayInAddis(), calendarSystem)}</strong></div><CalendarModeSwitch value={calendarSystem} onChange={setCalendarSystem} /><button className="secondary-button" onClick={() => markAll("Present")}>Mark all present</button><button className="secondary-button" onClick={() => markAll("Absent")}>Mark all absent</button></div><div className="attendance-panel-list panel"><div className="attendance-head"><strong>Student</strong><strong>Status</strong></div>{syntheticStudents.map((student) => <div className="attendance-row" key={student.id}><div className="student-mini"><span className="student-avatar small">{student.name.split(" ").map((part) => part[0]).join("")}</span><div><strong>{student.name}</strong><small>{student.id}</small></div></div><div className="mark-toggle" role="group" aria-label={`Attendance for ${student.name}`}>{["Present", "Absent", "Late"].map((status) => <button key={status} className={marks[student.id] === status ? "selected" : ""} onClick={() => { setMarks((current) => ({ ...current, [student.id]: status })); setSaved(false); }}>{status}</button>)}</div></div>)}</div><div className="attendance-actions">{saved ? <div className="save-confirmation"><Check size={15} /> Attendance saved</div> : <span>Draft saved on this device</span>}<button className="primary-button compact" onClick={() => setSaved(true)}>Save attendance</button></div></FeaturePage>;
+  return <FeaturePage title="Take attendance" description="Mark your assigned class and preserve the draft locally."><div className="attendance-toolbar"><label className="filter-select"><span>Assigned class</span><select value={selectedClass} onChange={(event) => setSelectedClass(event.target.value)}><option>Grade 9A</option><option>Grade 9B</option></select></label><div className="date-readout"><span>Date</span><strong>{formatDate(todayInAddis(), calendarSystem)}</strong></div><button className="secondary-button" onClick={() => markAll("Present")}>Mark all present</button><button className="secondary-button" onClick={() => markAll("Absent")}>Mark all absent</button></div><div className="attendance-panel-list panel"><div className="attendance-head"><strong>Student</strong><strong>Status</strong></div>{syntheticStudents.map((student) => <div className="attendance-row" key={student.id}><div className="student-mini"><span className="student-avatar small">{student.name.split(" ").map((part) => part[0]).join("")}</span><div><strong>{student.name}</strong><small>{student.id}</small></div></div><div className="mark-toggle" role="group" aria-label={`Attendance for ${student.name}`}>{["Present", "Absent", "Late"].map((status) => <button key={status} className={marks[student.id] === status ? "selected" : ""} onClick={() => { setMarks((current) => ({ ...current, [student.id]: status })); setSaved(false); }}>{status}</button>)}</div></div>)}</div><div className="attendance-actions">{saved ? <div className="save-confirmation"><Check size={15} /> Attendance saved</div> : <span>Draft saved on this device</span>}<button className="primary-button compact" onClick={() => setSaved(true)}>Save attendance</button></div></FeaturePage>;
 }
 
-export function AttendanceHistoryScreen({ role, calendarSystem, setCalendarSystem }: { role: Role; calendarSystem: CalendarSystem; setCalendarSystem: (system: CalendarSystem) => void }) {
+export function AttendanceHistoryScreen({ role, calendarSystem }: { role: Role; calendarSystem: CalendarSystem }) {
   const [month, setMonth] = useState(() => new Date());
   const [selectedISO, setSelectedISO] = useState(() => isoDate(todayInAddis()));
   const [selectedClass, setSelectedClass] = useState("All classes");
@@ -254,7 +318,6 @@ export function AttendanceHistoryScreen({ role, calendarSystem, setCalendarSyste
     <div className="calendar-toolbar">
       <label className="filter-select"><span>Class or section</span><select value={selectedClass} onChange={(event) => setSelectedClass(event.target.value)}><option>All classes</option><option>Grade 9A</option><option>Grade 9B</option><option>Grade 10A</option></select></label>
       <span className="calendar-scope">Showing {selectedClass.toLowerCase()} · sample records</span>
-      <CalendarModeSwitch value={calendarSystem} onChange={setCalendarSystem} />
     </div>
     <div className="history-layout">
       <section className="history-calendar panel" aria-label="Attendance calendar">
@@ -275,8 +338,11 @@ export function AttendanceHistoryScreen({ role, calendarSystem, setCalendarSyste
   </FeaturePage>;
 }
 
-function CalendarModeSwitch({ value, onChange }: { value: CalendarSystem; onChange: (system: CalendarSystem) => void }) {
-  return <div className="calendar-toggle" role="group" aria-label="Calendar system"><button aria-pressed={value === "gregorian"} className={value === "gregorian" ? "calendar-toggle-active" : ""} onClick={() => onChange("gregorian")}>Gregorian</button><button aria-pressed={value === "ethiopian"} className={value === "ethiopian" ? "calendar-toggle-active" : ""} onClick={() => onChange("ethiopian")}>Ethiopian</button></div>;
+export function CalendarModeSwitch({ value, onChange }: { value: CalendarSystem; onChange: (system: CalendarSystem) => void }) {
+  return <div className="calendar-toggle" role="group" aria-label="Calendar system">
+    <button type="button" title="Gregorian calendar" aria-label="Gregorian calendar" aria-pressed={value === "gregorian"} className={value === "gregorian" ? "calendar-toggle-active" : ""} onClick={() => onChange("gregorian")}>G.C.</button>
+    <button type="button" title="Ethiopian calendar" aria-label="Ethiopian calendar" aria-pressed={value === "ethiopian"} className={value === "ethiopian" ? "calendar-toggle-active" : ""} onClick={() => onChange("ethiopian")}>E.C.</button>
+  </div>;
 }
 
 function statusForDay(date: Date) {
@@ -299,20 +365,40 @@ export function NotificationsScreen() {
   return <FeaturePage title="Notifications" description="Choose which school updates you receive."><div className="notification-settings panel"><div className="preference-row"><span className="guardian-icon"><Bell size={18} /></span><div><strong>Absence alerts</strong><small>Notify me when a linked learner is absent</small></div><button className={`toggle-switch ${absence ? "toggle-on" : ""}`} aria-label="Toggle absence alerts" onClick={() => setAbsence(!absence)}><span /></button></div></div></FeaturePage>;
 }
 
-export function StudentAttendanceScreen({ calendarSystem, setCalendarSystem }: { calendarSystem: CalendarSystem; setCalendarSystem: (system: CalendarSystem) => void }) {
-  const today = todayInAddis();
-  const yesterday = new Date(today);
-  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+export function StudentAttendanceScreen({ calendarSystem }: { calendarSystem: CalendarSystem }) {
+  const [month, setMonth] = useState(() => todayInAddis());
+  const cells = useMemo(() => getMonthCalendar(month, calendarSystem), [month, calendarSystem]);
+  const weekdays = Array.from({ length: 7 }, (_, index) => formatWeekday(new Date(Date.UTC(2024, 0, index + 1, 12)), calendarSystem));
+  function moveMonth(amount: number) {
+    setMonth((current) => shiftCalendarMonth(current, calendarSystem, amount));
+  }
+
   return <FeaturePage title="My attendance" description="Review your attendance record and see your pattern over time.">
-    <div className="student-calendar-row"><span>Dates displayed in {calendarSystem} calendar</span><CalendarModeSwitch value={calendarSystem} onChange={setCalendarSystem} /></div>
     <div className="summary-cards"><article className="summary-card"><span>Present</span><strong>49</strong><small>96% of marked school days</small></article><article className="summary-card"><span>Absent</span><strong>1</strong><small>One day needs a note</small></article><article className="summary-card"><span>Late</span><strong>1</strong><small>Arrived after the bell</small></article></div>
-    <div className="data-table-wrap panel"><table className="data-table"><thead><tr><th>Date</th><th>Status</th><th>Remark</th></tr></thead><tbody><tr><td>{formatDate(today, calendarSystem)}</td><td><span className="status-chip status-active">Present</span></td><td>On time</td></tr><tr><td>{formatDate(yesterday, calendarSystem)}</td><td><span className="status-chip status-inactive">Absent</span></td><td>Not recorded</td></tr></tbody></table></div>
+    <section className="history-calendar attendance-month panel" aria-label="My attendance calendar">
+      <div className="calendar-heading"><div><p className="eyebrow">MONTH VIEW</p><h2>{formatMonthHeading(month, calendarSystem)}</h2><p>Sample attendance record</p></div><div className="calendar-nav"><button className="icon-button" aria-label="Previous month" onClick={() => moveMonth(-1)}><ChevronLeft size={18} /></button><button className="icon-button" aria-label="Next month" onClick={() => moveMonth(1)}><ChevronRight size={18} /></button></div></div>
+      <div className="calendar-grid calendar-weekdays">{weekdays.map((day) => <span key={day}>{day}</span>)}</div>
+      <div className="calendar-grid calendar-days" aria-label="Attendance by date">{cells.map((cell) => {
+        const status = statusForDay(cell.date);
+        return <div key={cell.isoDate} className={`attendance-calendar-day ${cell.inMonth ? "" : "calendar-day-muted"} ${cell.isToday ? "calendar-day-today" : ""}`} aria-label={`${formatDate(cell.date, calendarSystem)}: ${status ?? "No class"}`}><span>{cell.day}</span>{status && <i className={`attendance-marker marker-${status.toLowerCase()}`} />}</div>;
+      })}</div>
+      <div className="calendar-legend"><span><i className="attendance-marker marker-present" /> Present</span><span><i className="attendance-marker marker-late" /> Late</span><span><i className="attendance-marker marker-absent" /> Absent</span></div>
+    </section>
   </FeaturePage>;
 }
 
 export function ClassesScreen({ role }: { role: Role }) {
-  const classes = role === "Student" ? [{ name: "Mathematics", detail: "Monday & Wednesday · Room 04" }, { name: "English", detail: "Tuesday & Thursday · Room 08" }, { name: "Physics", detail: "Friday · Lab 02" }] : [{ name: "Grade 9A", detail: "42 students · Mathematics" }, { name: "Grade 9B", detail: "38 students · Mathematics" }];
-  return <FeaturePage title={role === "Student" ? "My classes" : "My classes"} description="Your assigned timetable and sections."><div className="class-grid">{classes.map((item) => <article className="class-card panel" key={item.name}><span className="class-icon"><BookIcon /></span><div><strong>{item.name}</strong><small>{item.detail}</small></div></article>)}</div></FeaturePage>;
+  const classes = role === "Student"
+    ? [
+        { name: "Mathematics", detail: "Algebra and functions · Mon/Wed · Room 04" },
+        { name: "English", detail: "Reading and writing · Tue/Thu · Room 08" },
+        { name: "Physics", detail: "Motion and energy · Friday · Science lab" },
+      ]
+    : [
+        { name: "Grade 9A Mathematics", detail: "42 students · Mon/Wed · Room 04" },
+        { name: "Grade 9B Mathematics", detail: "38 students · Tue/Thu · Room 04" },
+      ];
+  return <FeaturePage title="My classes" description="Your timetable and class details. Sample information for preview."><div className="class-grid">{classes.map((item) => <article className="class-card panel" key={item.name}><span className="class-icon"><BookIcon /></span><div><strong>{item.name}</strong><small>{item.detail}</small></div></article>)}</div></FeaturePage>;
 }
 
 function BookIcon() {
