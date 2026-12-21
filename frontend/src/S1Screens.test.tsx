@@ -1,9 +1,15 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
+import App from "./App";
 import { AttendanceHistoryScreen, CalendarModeSwitch, LandingPage, LoginScreen, SignUpScreen, StudentAttendanceScreen, StudentScreen } from "./S1Screens";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.localStorage.removeItem("hsms-demo-authenticated");
+  window.localStorage.removeItem("hsms-demo-role");
+  window.localStorage.removeItem("hsms-demo-name");
+});
 
 describe("Sprint 1 login UI", () => {
   it("shows a clear validation error instead of submitting incomplete credentials", () => {
@@ -90,5 +96,18 @@ describe("Sprint 1 login UI", () => {
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.getByText("Mimi Desta")).toBeTruthy();
     expect(window.localStorage.getItem("hsms-demo-students")).toContain("Mimi Desta");
+  });
+
+  it("shows a pie chart and puts student classes above attendance in the sidebar", () => {
+    window.localStorage.setItem("hsms-demo-authenticated", "true");
+    window.localStorage.setItem("hsms-demo-role", "Student");
+    render(<MemoryRouter initialEntries={["/dashboard"]}><App /></MemoryRouter>);
+
+    expect(screen.getByRole("img", { name: /attendance pie chart/ })).toBeTruthy();
+    const links = screen.getAllByRole("link");
+    const classesIndex = links.findIndex((link) => link.textContent?.includes("My classes"));
+    const attendanceIndex = links.findIndex((link) => link.textContent?.includes("My attendance"));
+    expect(classesIndex).toBeGreaterThan(-1);
+    expect(attendanceIndex).toBeGreaterThan(classesIndex);
   });
 });

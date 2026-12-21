@@ -97,8 +97,8 @@ const navigation: Record<Role, NavigationItem[]> = {
   ],
   Student: [
     { label: "Overview", path: "/dashboard", icon: LayoutDashboard },
-    { label: "My attendance", path: "/my-attendance", icon: ClipboardCheck },
     { label: "My classes", path: "/classes", icon: BookOpen },
+    { label: "My attendance", path: "/my-attendance", icon: ClipboardCheck },
   ],
   Parent: [
     { label: "Overview", path: "/dashboard", icon: LayoutDashboard },
@@ -390,17 +390,9 @@ function Dashboard({ role, displayName, calendarSystem }: { role: Role; displayN
       <section className="dashboard-grid">
         <article className="panel attendance-panel">
           <div className="panel-heading"><div><h2>Attendance overview</h2><p>School attendance across this week</p></div><button className="select-button">This week <ChevronDown size={15} /></button></div>
-          <div className="chart-legend"><span><i className="legend-dot present-dot" /> Present</span><span><i className="legend-dot absent-dot" /> Absent</span><strong>94.6% <small>avg.</small></strong></div>
-          <div className="chart" role="img" aria-label="Illustrative weekly attendance chart: attendance ranged from 89 to 97 percent">
-            <div className="chart-y-labels"><span>100%</span><span>75%</span><span>50%</span><span>25%</span></div>
-            <div className="chart-area">
-              <div className="chart-gridlines"><i /><i /><i /><i /></div>
-              <div className="chart-columns">
-                {[[72, 18], [82, 12], [75, 16], [89, 9], [80, 14], [92, 7], [86, 10]].map(([present, absent], index) => (
-                  <div className="chart-column-wrap" key={index}><div className="chart-column"><i className="bar-present" style={{ height: `${present}%` }} /><i className="bar-absent" style={{ height: `${absent}%` }} /></div><span>{["Mon", "Tue", "Wed", "Thu", "Fri", "Mon", "Tue"][index]}</span></div>
-                ))}
-              </div>
-            </div>
+          <div className="chart-legend"><span><i className="legend-dot present-dot" /> Present · 94.6%</span><span><i className="legend-dot absent-dot" /> Absent · 5.4%</span></div>
+          <div className="chart">
+            <div className="attendance-pie" role="img" aria-label="Illustrative weekly attendance pie chart: 94.6 percent present and 5.4 percent absent" />
           </div>
           <div className="chart-footnote">Sample figures shown for interface preview</div>
         </article>

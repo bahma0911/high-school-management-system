@@ -314,7 +314,7 @@ export function AttendanceHistoryScreen({ role, calendarSystem }: { role: Role; 
     setSelectedISO(isoDate(next));
   }
 
-  return <FeaturePage title="Attendance calendar" description="Scan class attendance by day, open a date, and see who needs follow-up.">
+  return <FeaturePage className={role === "Teacher" ? "teacher-attendance-history" : undefined} title="Attendance calendar" description="Scan class attendance by day, open a date, and see who needs follow-up.">
     <div className="calendar-toolbar">
       <label className="filter-select"><span>Class or section</span><select value={selectedClass} onChange={(event) => setSelectedClass(event.target.value)}><option>All classes</option><option>Grade 9A</option><option>Grade 9B</option><option>Grade 10A</option></select></label>
       <span className="calendar-scope">Showing {selectedClass.toLowerCase()} · sample records</span>
@@ -425,6 +425,6 @@ export function ChildAttendanceScreen() {
   return <FeaturePage title="Child attendance" description="Review attendance for your verified linked learners."><div className="student-grid">{syntheticStudents.slice(0, 2).map((student) => <article className="student-card panel" key={student.id}><div className="student-avatar">{student.name.split(" ").map((part) => part[0]).join("")}</div><div className="student-copy"><strong>{student.name}</strong><span>{student.id}</span><small>Present 49 · Late 1 · Absent 1</small></div><span className="status-chip status-active">Verified</span></article>)}</div></FeaturePage>;
 }
 
-function FeaturePage({ title, description, children }: { title: string; description: string; children: ReactNode }) {
-  return <section className="feature-page"><div className="feature-heading"><p className="eyebrow">WORKSPACE</p><h1>{title}<span className="greeting-period">.</span></h1><p>{description}</p></div>{children}</section>;
+function FeaturePage({ title, description, children, className }: { title: string; description: string; children: ReactNode; className?: string }) {
+  return <section className={`feature-page ${className ?? ""}`}><div className="feature-heading"><p className="eyebrow">WORKSPACE</p><h1>{title}<span className="greeting-period">.</span></h1><p>{description}</p></div>{children}</section>;
 }
